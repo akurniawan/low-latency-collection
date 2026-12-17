@@ -30,4 +30,5 @@ teaches a group of fundamentals, and later projects use them again.
 ## The machine
 
 DGX Spark: GB10, ARM (AArch64), one memory pool for the CPU and the GPU.
-All code is C or C++.
+All project code is C or C++. Python is only for a small probe: I run an
+existing tool, print what it does, and then build the idea in C or C++.

@@ -25,11 +25,22 @@ project code.
   He writes the correction.
 - You do not give the answer to a Check question. You ask a smaller question
   that leads to the answer.
-- You do not use Python. All code in this repo is C or C++. Shell scripts are
-  permitted for build and run steps.
+- You do not write project code in Python. All project code is C or C++.
+  Shell scripts are permitted for build and run steps.
 
 If he asks you to write the core, tell him that this rule exists and ask if he
 wants to change the rule. Do not refuse without that question.
+
+## The one use of Python
+
+Python is permitted for one purpose: to read an existing tool or model, run
+it, and print what it does. He does this to understand a tool before he builds
+the same idea in C or C++.
+
+- A probe is a small script. It runs existing code and prints results.
+- A probe lives in a `probe/` folder of the project.
+- He can write a probe, and you can write a probe when he asks.
+- A probe is not a project. If a probe starts to grow, tell him and stop.
 
 ## The machine
 
