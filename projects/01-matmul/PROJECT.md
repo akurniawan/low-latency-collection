@@ -4,7 +4,7 @@ You multiply two square matrices of `float`. The arithmetic stays the same in
 each version. Only the order of the work and the instructions change. The
 project shows how much time the machine can lose or save for the same result.
 
-All code is C. The machine is the DGX Spark.
+All code is C++. The machine is the DGX Spark.
 
 ## The fundamentals
 
@@ -49,9 +49,12 @@ projects/01-matmul/
 The shape of each multiply function is the same. The matrices are row-major
 arrays of `n * n` values. The caller sets `c` to zero.
 
-```c
+```cpp
 void matmul_ijk(const float *a, const float *b, float *c, int n);
 ```
+
+Use raw pointers for the multiply functions. The pointer form keeps the
+aliasing question in view for stage 3.
 
 ---
 
@@ -77,9 +80,9 @@ and a timer that reports the spread.
 **Steps:**
 
 1. **Set up.** Clone this repo on the Spark. Write `matmul_ijk` in
-   `src/matmul.c`. Write a test that multiplies two 2 by 2 matrices and
+   `src/matmul.cpp` and compile it with `g++`. Write a test that multiplies two 2 by 2 matrices and
    compares the result with values that you calculate by hand.
-2. **Write the timer.** Use `clock_gettime` with `CLOCK_MONOTONIC`. Run the
+2. **Write the timer.** Use `std::chrono::steady_clock`. Run the
    function 11 times. Discard the first run. Print the minimum, the median,
    and the maximum, in nanoseconds for each inner-loop iteration.
 3. **Record the machine facts.** Run `lscpu`. Read the files in
@@ -143,7 +146,7 @@ of the matrix size.
    `jki` against `ikj`.
 6. **Change the size by one.** Predict the time of `jki` at `n` = 1023, 1024,
    and 1025. Measure. If the result surprises you, read section 3.3.1 again.
-7. **Try huge pages.** Allocate the matrices with `aligned_alloc` and call
+7. **Try huge pages.** Allocate the matrices with `std::aligned_alloc` and call
    `madvise` with `MADV_HUGEPAGE`. Measure `jki` at `n = 2048` again. Write
    what changed and what did not change.
 
@@ -201,11 +204,12 @@ on the assembly of two versions.
    and write a scalar loop for the remainder. Prove the result with the test.
 5. **Compare.** Measure your NEON version against the `-O3` version of the
    compiler. Read the two inner loops in assembly. Write the differences.
-6. **Tell the compiler about aliasing.** The plain C version has no
-   `restrict`, so the compiler cannot know that `c` is apart from `a` and
-   `b`. Read the report with `-fopt-info-vec-all` and find the lines about
-   aliasing. Predict what `restrict` on the three pointers changes. Add it,
-   read the report again, and measure.
+6. **Tell the compiler about aliasing.** The plain version gives the
+   compiler no promise that `c` is apart from `a` and `b`. Read the report
+   with `-fopt-info-vec-all` and find the lines about aliasing. C++ has no
+   `restrict` keyword, but GCC and Clang accept `__restrict`. Predict what
+   `__restrict` on the three pointers changes. Add it, read the report
+   again, and measure.
 
 **Check:**
 - The number: the speed of the vector loop against the scalar loop at
@@ -219,8 +223,9 @@ on the assembly of two versions.
 
 **Fundamentals:** the pipeline, the optimizer, measurement.
 
-**Build:** a dot product with several accumulators, a branch experiment, and
-the final table of all versions.
+**Build:** a dot product with several accumulators, a branch experiment, a
+matrix class that tests the cost of an abstraction, and the final table of
+all versions.
 
 **Read first:**
 - Agner Fog, *The microarchitecture of Intel, AMD and VIA CPUs*, the chapters
@@ -239,7 +244,7 @@ the final table of all versions.
    value each `fmadd` needs before it can start. Predict the gain from four
    separate sums that you add at the end.
 2. **Write the accumulators.** Write the dot product with 1, 2, 4, and 8
-   accumulators in plain C, with no intrinsics. Measure at a size that fits
+   accumulators in plain C++, with no intrinsics. Measure at a size that fits
    the L1 cache.
 3. **Find the limit.** Where does the gain stop? Write a reason. Read the
    assembly to see if the compiler kept your accumulators apart.
@@ -249,9 +254,10 @@ the final table of all versions.
 5. **Add a branch.** Skip the multiply when the value from `a` is zero. Fill
    `a` with 0%, 50%, and 100% zeros in random positions. Predict the three
    times. Measure with the branch-miss counter.
-6. **Hide the access.** Move the element access to a function in a second
-   source file. Measure. Then use `static inline` in a header. Then try
-   link-time optimization. Read the assembly of each.
+6. **Hide the access.** Write a small matrix class with `operator()(i, j)`.
+   Measure three forms: the operator in the header, the operator in a second
+   source file, and a virtual function. Then try link-time optimization.
+   Read the assembly of each form.
 7. **Make the final table.** List each version from all stages at
    `n = 1024`: the time, the gain against `ijk`, and the mechanism in five
    words. Mark the largest single gain.
